@@ -7,7 +7,7 @@ planner whether to reorder.
 
 ## BPMN 2.0 diagram
 
-![BPMN 2.0 diagram](bpmn/process1.png)
+![BPMN 2.0 diagram](Bpmn/process1.png)
 
 Two interconnected processes: the operational flow (order to delivery) and the decision /
 analytics flow (sales forecasting, implemented by the Odoo module). Two message flows
