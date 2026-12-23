@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Assistant -->
+    <record id="view_sales_prediction_wizard_form" model="ir.ui.view">
+        <field name="name">sales.prediction.wizard.form</field>
+        <field name="model">sales.prediction.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Prévision des ventes">
+                <sheet>
+                    <div class="oe_title"><h1>Prévision de la demande</h1></div>
+                    <group>
+                        <field name="months_history"/>
+                        <field name="method"/>
+                        <field name="alpha" invisible="method not in ('auto', 'ses')"/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button string="Calculer les prévisions" name="action_compute"
+                            type="object" class="btn-primary"/>
+                    <button string="Générer des données de test" name="action_generate_demo_data"
+                            type="object" class="btn-secondary"/>
+                    <button string="Fermer" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_sales_forecast_wizard" model="ir.actions.act_window">
+        <field name="name">Prévision des Ventes</field>
+        <field name="res_model">sales.prediction.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <!-- Résultats -->
+    <record id="view_sales_forecast_tree" model="ir.ui.view">
+        <field name="name">sales.forecast.tree</field>
+        <field name="model">sales.forecast</field>
+        <field name="arch" type="xml">
+            <tree string="Prévisions" create="false" edit="false"
+                  decoration-danger="decision == 'reorder'"
+                  decoration-success="decision == 'ok'">
+                <field name="product_id"/>
+                <field name="history"/>
+                <field name="method"/>
+                <field name="forecast_qty"/>
+                <field name="safety_stock"/>
+                <field name="virtual_qty"/>
+                <field name="suggested_qty"/>
+                <field name="mae"/>
+                <field name="error_pct"/>
+                <field name="decision"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_sales_forecast_form" model="ir.ui.view">
+        <field name="name">sales.forecast.form</field>
+        <field name="model">sales.forecast</field>
+        <field name="arch" type="xml">
+            <form string="Prévision" create="false" edit="false">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="product_id"/>
+                            <field name="history"/>
+                            <field name="method"/>
+                            <field name="decision"/>
+                        </group>
+                        <group>
+                            <field name="forecast_qty"/>
+                            <field name="safety_stock"/>
+                            <field name="virtual_qty"/>
+                            <field name="suggested_qty"/>
+                        </group>
+                    </group>
+                    <group string="Validation (backtesting)">
+                        <field name="mae"/>
+                        <field name="error_pct"/>
+                        <field name="backtest_detail"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_sales_forecast_results" model="ir.actions.act_window">
+        <field name="name">Résultats de la prévision</field>
+        <field name="res_model">sales.forecast</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+
+    <menuitem id="menu_sales_forecast" name="Prévision des ventes"
+              parent="sale.menu_sale_report"
+              action="action_sales_forecast_wizard" sequence="100"/>
+    <menuitem id="menu_sales_forecast_results" name="Résultats des prévisions"
+              parent="sale.menu_sale_report"
+              action="action_sales_forecast_results" sequence="101"/>
+</odoo>

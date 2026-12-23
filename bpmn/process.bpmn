@@ -1,0 +1,367 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_OdooSalesForecasting" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:collaboration id="Collaboration_OdooSalesForecasting">
+    <bpmn:participant id="Participant_Order" name="Operational Process: Order to Delivery" processRef="Process_Order" />
+    <bpmn:participant id="Participant_Forecast" name="Decision and Analytics Process: Sales Forecasting" processRef="Process_Forecast" />
+    <bpmn:messageFlow id="MessageFlow_ConfirmedOrders" name="Confirmed Sales Orders" sourceRef="Task_ConfirmOrder" targetRef="Task_ExtractHistory" />
+    <bpmn:messageFlow id="MessageFlow_ReorderSuggestion" name="Reorder Suggestion" sourceRef="Task_GenerateSuggestion" targetRef="Task_CreatePO" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_Order" isExecutable="false">
+    <bpmn:startEvent id="Start_CustomerRequest" name="Customer Request">
+      <bpmn:outgoing>Flow_1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="Task_CreateQuotation" name="Create Quotation">
+      <bpmn:incoming>Flow_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_2</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_ConfirmOrder" name="Confirm Sales Order">
+      <bpmn:incoming>Flow_2</bpmn:incoming>
+      <bpmn:outgoing>Flow_3</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="Gateway_StockAvailable" name="Stock Available?" gatewayDirection="Diverging">
+      <bpmn:incoming>Flow_3</bpmn:incoming>
+      <bpmn:outgoing>Flow_Yes</bpmn:outgoing>
+      <bpmn:outgoing>Flow_No</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="Task_DeliverYes" name="Deliver Goods">
+      <bpmn:incoming>Flow_Yes</bpmn:incoming>
+      <bpmn:outgoing>Flow_4</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_InvoiceYes" name="Create Invoice">
+      <bpmn:incoming>Flow_4</bpmn:incoming>
+      <bpmn:outgoing>Flow_5</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="End_CompletedYes" name="Order Completed">
+      <bpmn:incoming>Flow_5</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="Task_CreatePO" name="Create Purchase or Production Order">
+      <bpmn:incoming>Flow_No</bpmn:incoming>
+      <bpmn:outgoing>Flow_6</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_ReceiveGoods" name="Receive Goods">
+      <bpmn:incoming>Flow_6</bpmn:incoming>
+      <bpmn:outgoing>Flow_7</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_DeliverNo" name="Deliver Goods">
+      <bpmn:incoming>Flow_7</bpmn:incoming>
+      <bpmn:outgoing>Flow_8</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_InvoiceNo" name="Create Invoice">
+      <bpmn:incoming>Flow_8</bpmn:incoming>
+      <bpmn:outgoing>Flow_9</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="End_CompletedNo" name="Order Completed">
+      <bpmn:incoming>Flow_9</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="Start_CustomerRequest" targetRef="Task_CreateQuotation" />
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="Task_CreateQuotation" targetRef="Task_ConfirmOrder" />
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="Task_ConfirmOrder" targetRef="Gateway_StockAvailable" />
+    <bpmn:sequenceFlow id="Flow_Yes" name="Yes" sourceRef="Gateway_StockAvailable" targetRef="Task_DeliverYes" />
+    <bpmn:sequenceFlow id="Flow_4" sourceRef="Task_DeliverYes" targetRef="Task_InvoiceYes" />
+    <bpmn:sequenceFlow id="Flow_5" sourceRef="Task_InvoiceYes" targetRef="End_CompletedYes" />
+    <bpmn:sequenceFlow id="Flow_No" name="No" sourceRef="Gateway_StockAvailable" targetRef="Task_CreatePO" />
+    <bpmn:sequenceFlow id="Flow_6" sourceRef="Task_CreatePO" targetRef="Task_ReceiveGoods" />
+    <bpmn:sequenceFlow id="Flow_7" sourceRef="Task_ReceiveGoods" targetRef="Task_DeliverNo" />
+    <bpmn:sequenceFlow id="Flow_8" sourceRef="Task_DeliverNo" targetRef="Task_InvoiceNo" />
+    <bpmn:sequenceFlow id="Flow_9" sourceRef="Task_InvoiceNo" targetRef="End_CompletedNo" />
+  </bpmn:process>
+  <bpmn:process id="Process_Forecast" isExecutable="false">
+    <bpmn:startEvent id="Start_Monthly" name="Monthly Timer">
+      <bpmn:outgoing>Flow_A1</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TimerEventDefinition_Monthly">
+        <bpmn:timeCycle xsi:type="bpmn:tFormalExpression">R/P1M</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:task id="Task_ExtractHistory" name="Extract Confirmed Sales History">
+      <bpmn:incoming>Flow_A1</bpmn:incoming>
+      <bpmn:outgoing>Flow_A2</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_Aggregate" name="Aggregate Sales by Product and Month">
+      <bpmn:incoming>Flow_A2</bpmn:incoming>
+      <bpmn:outgoing>Flow_A3</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_RunMethods" name="Run Three Forecasting Methods">
+      <bpmn:incoming>Flow_A3</bpmn:incoming>
+      <bpmn:outgoing>Flow_A4</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_Backtest" name="Backtest Forecasts and Select Best Method">
+      <bpmn:incoming>Flow_A4</bpmn:incoming>
+      <bpmn:outgoing>Flow_A5</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_Calculate" name="Calculate Forecast and Safety Stock">
+      <bpmn:incoming>Flow_A5</bpmn:incoming>
+      <bpmn:outgoing>Flow_A6</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="Gateway_Reorder" name="Forecast + Safety Stock &gt; Available Stock?" gatewayDirection="Diverging">
+      <bpmn:incoming>Flow_A6</bpmn:incoming>
+      <bpmn:outgoing>Flow_ReorderYes</bpmn:outgoing>
+      <bpmn:outgoing>Flow_ReorderNo</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="Task_GenerateSuggestion" name="Generate Reorder Suggestion">
+      <bpmn:incoming>Flow_ReorderYes</bpmn:incoming>
+      <bpmn:outgoing>Flow_A7</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Task_PlannerApproves" name="Planner Approves Reorder">
+      <bpmn:incoming>Flow_A7</bpmn:incoming>
+      <bpmn:outgoing>Flow_A8</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="End_ReorderDone" name="Reorder Decision Completed">
+      <bpmn:incoming>Flow_A8</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:task id="Task_NoReorder" name="No Reorder Required">
+      <bpmn:incoming>Flow_ReorderNo</bpmn:incoming>
+      <bpmn:outgoing>Flow_A9</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="End_ForecastDone" name="Forecasting Completed">
+      <bpmn:incoming>Flow_A9</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_A1" sourceRef="Start_Monthly" targetRef="Task_ExtractHistory" />
+    <bpmn:sequenceFlow id="Flow_A2" sourceRef="Task_ExtractHistory" targetRef="Task_Aggregate" />
+    <bpmn:sequenceFlow id="Flow_A3" sourceRef="Task_Aggregate" targetRef="Task_RunMethods" />
+    <bpmn:sequenceFlow id="Flow_A4" sourceRef="Task_RunMethods" targetRef="Task_Backtest" />
+    <bpmn:sequenceFlow id="Flow_A5" sourceRef="Task_Backtest" targetRef="Task_Calculate" />
+    <bpmn:sequenceFlow id="Flow_A6" sourceRef="Task_Calculate" targetRef="Gateway_Reorder" />
+    <bpmn:sequenceFlow id="Flow_ReorderYes" name="Yes" sourceRef="Gateway_Reorder" targetRef="Task_GenerateSuggestion" />
+    <bpmn:sequenceFlow id="Flow_A7" sourceRef="Task_GenerateSuggestion" targetRef="Task_PlannerApproves" />
+    <bpmn:sequenceFlow id="Flow_A8" sourceRef="Task_PlannerApproves" targetRef="End_ReorderDone" />
+    <bpmn:sequenceFlow id="Flow_ReorderNo" name="No" sourceRef="Gateway_Reorder" targetRef="Task_NoReorder" />
+    <bpmn:sequenceFlow id="Flow_A9" sourceRef="Task_NoReorder" targetRef="End_ForecastDone" />
+    <bpmn:textAnnotation id="Annotation_Methods">
+      <bpmn:text>• Moving Average (3 months)&#10;• Exponential Smoothing (alpha = 0.5)&#10;• Linear Regression</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="Association_Methods" associationDirection="None" sourceRef="Task_RunMethods" targetRef="Annotation_Methods" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_OdooSalesForecasting">
+      <bpmndi:BPMNShape id="Participant_Order_di" bpmnElement="Participant_Order" isHorizontal="true">
+        <dc:Bounds x="160" y="80" width="1760" height="330" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Participant_Forecast_di" bpmnElement="Participant_Forecast" isHorizontal="true">
+        <dc:Bounds x="160" y="500" width="1760" height="340" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_CustomerRequest_di" bpmnElement="Start_CustomerRequest">
+        <dc:Bounds x="212" y="162" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="185" y="202" width="90" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_CreateQuotation_di" bpmnElement="Task_CreateQuotation">
+        <dc:Bounds x="300" y="140" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ConfirmOrder_di" bpmnElement="Task_ConfirmOrder">
+        <dc:Bounds x="480" y="140" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_StockAvailable_di" bpmnElement="Gateway_StockAvailable" isMarkerVisible="true">
+        <dc:Bounds x="660" y="155" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="640" y="122" width="90" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_DeliverYes_di" bpmnElement="Task_DeliverYes">
+        <dc:Bounds x="780" y="140" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_InvoiceYes_di" bpmnElement="Task_InvoiceYes">
+        <dc:Bounds x="960" y="140" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_CompletedYes_di" bpmnElement="End_CompletedYes">
+        <dc:Bounds x="1140" y="162" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1113" y="202" width="90" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_CreatePO_di" bpmnElement="Task_CreatePO">
+        <dc:Bounds x="780" y="290" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ReceiveGoods_di" bpmnElement="Task_ReceiveGoods">
+        <dc:Bounds x="960" y="290" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_DeliverNo_di" bpmnElement="Task_DeliverNo">
+        <dc:Bounds x="1140" y="290" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_InvoiceNo_di" bpmnElement="Task_InvoiceNo">
+        <dc:Bounds x="1320" y="290" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_CompletedNo_di" bpmnElement="End_CompletedNo">
+        <dc:Bounds x="1500" y="312" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1473" y="352" width="90" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_Monthly_di" bpmnElement="Start_Monthly">
+        <dc:Bounds x="212" y="602" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="185" y="642" width="90" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ExtractHistory_di" bpmnElement="Task_ExtractHistory">
+        <dc:Bounds x="300" y="580" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Aggregate_di" bpmnElement="Task_Aggregate">
+        <dc:Bounds x="480" y="580" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_RunMethods_di" bpmnElement="Task_RunMethods">
+        <dc:Bounds x="660" y="580" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Backtest_di" bpmnElement="Task_Backtest">
+        <dc:Bounds x="840" y="580" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Calculate_di" bpmnElement="Task_Calculate">
+        <dc:Bounds x="1020" y="580" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_Reorder_di" bpmnElement="Gateway_Reorder" isMarkerVisible="true">
+        <dc:Bounds x="1200" y="595" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1135" y="555" width="180" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_GenerateSuggestion_di" bpmnElement="Task_GenerateSuggestion">
+        <dc:Bounds x="1320" y="580" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_PlannerApproves_di" bpmnElement="Task_PlannerApproves">
+        <dc:Bounds x="1500" y="580" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_ReorderDone_di" bpmnElement="End_ReorderDone">
+        <dc:Bounds x="1680" y="602" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1643" y="642" width="110" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_NoReorder_di" bpmnElement="Task_NoReorder">
+        <dc:Bounds x="1320" y="730" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_ForecastDone_di" bpmnElement="End_ForecastDone">
+        <dc:Bounds x="1500" y="752" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1468" y="792" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Annotation_Methods_di" bpmnElement="Annotation_Methods">
+        <dc:Bounds x="640" y="705" width="260" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1">
+        <di:waypoint x="248" y="180" />
+        <di:waypoint x="300" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2">
+        <di:waypoint x="420" y="180" />
+        <di:waypoint x="480" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_3_di" bpmnElement="Flow_3">
+        <di:waypoint x="600" y="180" />
+        <di:waypoint x="660" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Yes_di" bpmnElement="Flow_Yes">
+        <di:waypoint x="710" y="180" />
+        <di:waypoint x="780" y="180" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="732" y="162" width="24" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_4_di" bpmnElement="Flow_4">
+        <di:waypoint x="900" y="180" />
+        <di:waypoint x="960" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_5_di" bpmnElement="Flow_5">
+        <di:waypoint x="1080" y="180" />
+        <di:waypoint x="1140" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_No_di" bpmnElement="Flow_No">
+        <di:waypoint x="685" y="205" />
+        <di:waypoint x="685" y="330" />
+        <di:waypoint x="780" y="330" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="693" y="255" width="20" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_6_di" bpmnElement="Flow_6">
+        <di:waypoint x="900" y="330" />
+        <di:waypoint x="960" y="330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_7_di" bpmnElement="Flow_7">
+        <di:waypoint x="1080" y="330" />
+        <di:waypoint x="1140" y="330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_8_di" bpmnElement="Flow_8">
+        <di:waypoint x="1260" y="330" />
+        <di:waypoint x="1320" y="330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_9_di" bpmnElement="Flow_9">
+        <di:waypoint x="1440" y="330" />
+        <di:waypoint x="1500" y="330" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_A1_di" bpmnElement="Flow_A1">
+        <di:waypoint x="248" y="620" />
+        <di:waypoint x="300" y="620" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_A2_di" bpmnElement="Flow_A2">
+        <di:waypoint x="420" y="620" />
+        <di:waypoint x="480" y="620" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_A3_di" bpmnElement="Flow_A3">
+        <di:waypoint x="600" y="620" />
+        <di:waypoint x="660" y="620" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_A4_di" bpmnElement="Flow_A4">
+        <di:waypoint x="780" y="620" />
+        <di:waypoint x="840" y="620" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_A5_di" bpmnElement="Flow_A5">
+        <di:waypoint x="960" y="620" />
+        <di:waypoint x="1020" y="620" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_A6_di" bpmnElement="Flow_A6">
+        <di:waypoint x="1140" y="620" />
+        <di:waypoint x="1200" y="620" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ReorderYes_di" bpmnElement="Flow_ReorderYes">
+        <di:waypoint x="1250" y="620" />
+        <di:waypoint x="1320" y="620" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1268" y="602" width="24" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_A7_di" bpmnElement="Flow_A7">
+        <di:waypoint x="1440" y="620" />
+        <di:waypoint x="1500" y="620" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_A8_di" bpmnElement="Flow_A8">
+        <di:waypoint x="1620" y="620" />
+        <di:waypoint x="1680" y="620" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_ReorderNo_di" bpmnElement="Flow_ReorderNo">
+        <di:waypoint x="1225" y="645" />
+        <di:waypoint x="1225" y="770" />
+        <di:waypoint x="1320" y="770" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1233" y="700" width="20" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_A9_di" bpmnElement="Flow_A9">
+        <di:waypoint x="1440" y="770" />
+        <di:waypoint x="1500" y="770" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MessageFlow_ConfirmedOrders_di" bpmnElement="MessageFlow_ConfirmedOrders">
+        <di:waypoint x="540" y="220" />
+        <di:waypoint x="540" y="455" />
+        <di:waypoint x="360" y="455" />
+        <di:waypoint x="360" y="580" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="375" y="435" width="150" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MessageFlow_ReorderSuggestion_di" bpmnElement="MessageFlow_ReorderSuggestion">
+        <di:waypoint x="1380" y="580" />
+        <di:waypoint x="1380" y="455" />
+        <di:waypoint x="840" y="455" />
+        <di:waypoint x="840" y="370" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1040" y="435" width="130" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_Methods_di" bpmnElement="Association_Methods">
+        <di:waypoint x="720" y="660" />
+        <di:waypoint x="720" y="705" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
