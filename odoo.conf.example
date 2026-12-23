@@ -1,0 +1,11 @@
+; Copy to C:\odoo-custom-addons\odoo.conf and replace <ODOO17> with your install folder
+; name, e.g. "Odoo 17.0.20261124" (check C:\Program Files).
+[options]
+addons_path = C:\Program Files\<ODOO17>\server\odoo\addons,C:\odoo-custom-addons
+admin_passwd = admin
+db_host = localhost
+db_port = 5432
+db_user = openpg
+db_password = openpgpwd
+http_port = 8070
+data_dir = C:\odoo-data
