@@ -7,7 +7,7 @@ planner whether to reorder.
 
 ## BPMN 2.0 diagram
 
-![BPMN 2.0 diagram](bpmn/process.svg)
+![BPMN 2.0 diagram](bpmn/process1.png)
 
 Two interconnected processes: the operational flow (order to delivery) and the decision /
 analytics flow (sales forecasting, implemented by the Odoo module). Two message flows
@@ -17,7 +17,7 @@ exchange data between them: *Confirmed Sales Orders* and *Reorder Suggestion*.
 
 | Path | Content |
 |---|---|
-| `bpmn/process.svg` | BPMN 2.0 diagram (image) |
+| `bpmn/process1.png` | BPMN 2.0 diagram (image) |
 | `sales_prediction/` | The custom Odoo module (manifest, Python models, XML views, security) |
 | `odoo.conf.example` | Sample Odoo configuration for the Windows on-premise setup |
 
