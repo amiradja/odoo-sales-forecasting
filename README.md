@@ -44,10 +44,12 @@ Go to **Sales → Reporting → Prévision des ventes**, click **Générer des d
 
 ## Results (test data)
 
-| Product | Method | Forecast | Backtest error | Decision |
-|---|---|---|---|---|
-| Pompe hydraulique P100 | Linear regression | 19.71 | 7.68 % | Reorder 5 units |
-| Vérin pneumatique V20 | Linear regression | 43.39 | 7.41 % | Stock sufficient |
-| Capteur de position C5 | Moving average | 59.33 | 7.93 % | Stock sufficient |
+| Product | Method | Forecast | Safety stock | Stock | To order | Backtest error | Decision |
+|---|---|---|---|---|---|---|---|
+| Pompe hydraulique P100 | Linear regression | 19.71 | 4.79 | 20 | 5 | 7.68 % | Reorder |
+| Vérin pneumatique V20 | Linear regression | 43.39 | 7.41 | 150 | 0 | 5.39 % | Stock sufficient |
+| Capteur de position C5 | Moving average | 59.33 | 7.91 | 400 | 0 | 7.93 % | Stock sufficient |
+
+The backtest error is the average gap between the predicted and the real sales over the past months. All three are below 8 %.
 
 Example for P100: 19.71 + 4.79 − 20 = 4.50, so 5 units are ordered.
