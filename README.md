@@ -18,7 +18,6 @@ exchange data between them: *Confirmed Sales Orders* and *Reorder Suggestion*.
 | Path | Content |
 |---|---|
 | `bpmn/process.svg` | BPMN 2.0 diagram (image) |
-| `bpmn/process.bpmn` | BPMN 2.0 source file of the same diagram (opens at https://demo.bpmn.io/) |
 | `sales_prediction/` | The custom Odoo module (manifest, Python models, XML views, security) |
 | `odoo.conf.example` | Sample Odoo configuration for the Windows on-premise setup |
 
