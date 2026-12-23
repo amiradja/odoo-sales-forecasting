@@ -1,4 +1,4 @@
-# Odoo 17 – Sales Forecasting & Reorder Assistant
+# Odoo 17 Sales Forecasting & Reorder Assistant
 
 **ERP Lab Mini-Project — 5th Year Industrial Engineering & Mechatronics**
 
