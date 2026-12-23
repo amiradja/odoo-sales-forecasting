@@ -1,89 +1,209 @@
 # Odoo 17 – Sales Forecasting & Reorder Assistant
 
-ERP lab mini-project (5th year Industrial Engineering & Mechatronics).
-Custom Odoo 17 Community module `sales_prediction`: it forecasts next month's demand per
-product from historical sales orders, validates the forecast by backtesting, and tells the
-planner whether to reorder.
+**ERP Lab Mini-Project — 5th Year Industrial Engineering & Mechatronics**
 
-## BPMN 2.0 diagram
+Custom Odoo 17 Community module (`sales_prediction`) that forecasts next month's demand per product using historical sales orders, validates forecasts through backtesting, and helps planners decide whether stock replenishment is required.
+
+## BPMN 2.0 Diagram
 
 ![BPMN 2.0 diagram](Bpmn/process1.png)
 
-Two interconnected processes: the operational flow (order to delivery) and the decision /
-analytics flow (sales forecasting, implemented by the Odoo module). Two message flows
-exchange data between them: *Confirmed Sales Orders* and *Reorder Suggestion*.
+The project involves two interconnected processes:
 
-## Repository content
+- **Operational process:** Order to Delivery.
+- **Decision and Analytics process:** Sales Forecasting, implemented by the custom Odoo module.
 
-| Path | Content |
+The two processes exchange information through two message flows: **Confirmed Sales Orders** and **Reorder Suggestion**.
+
+Editable BPMN source: [bpmn/process.bpmn](bpmn/process.bpmn).
+
+## Repository Content
+
+| Path | Description |
 |---|---|
-| `bpmn/process1.png` | BPMN 2.0 diagram (image) |
-| `sales_prediction/` | The custom Odoo module (manifest, Python models, XML views, security) |
-| `odoo.conf.example` | Sample Odoo configuration for the Windows on-premise setup |
+| `bpmn/process.bpmn` | Editable BPMN 2.0 diagram |
+| `bpmn/process1.png` | BPMN diagram exported as an image |
+| `sales_prediction/` | Custom Odoo forecasting module |
+| `odoo.conf.example` | Sample Odoo configuration for Windows |
 
-## What the module does
+## What the Module Does
 
-1. Reads confirmed sales order lines (`sale.order.line`) of the last N full months and
-   aggregates them by product and month.
-2. Runs three forecasting methods: moving average (3 months), exponential smoothing
-   (alpha = 0.5) and linear regression.
-3. **Backtests** each method (rolling one-step-ahead validation) and keeps the one with the
-   lowest error (MAE and error %).
-4. Computes the safety stock (1.65 × standard deviation of monthly demand, about 95 % service level).
-5. Decision rule: `needed = forecast + safety stock − forecasted stock`.
-   If `needed > 0` the result is **Réapprovisionner** (order `needed`, rounded up),
-   otherwise **Stock suffisant**.
+1. **Sales data extraction:** Reads confirmed sales order lines (`sale.order.line`) from the last N full months and aggregates quantities by product and month.
+2. **Demand forecasting:** Applies three forecasting methods:
+   - Moving Average (3 months)
+   - Exponential Smoothing (α = 0.5)
+   - Linear Regression
+3. **Backtesting:** Evaluates each forecasting method through rolling one-step-ahead validation, calculating Mean Absolute Error (MAE) and error percentage.
+4. **Automatic method selection:** Selects the method with the lowest backtesting error for each product.
+5. **Safety stock calculation:** Computes safety stock using 1.65 × the standard deviation of monthly demand, corresponding approximately to a 95% service level under the usual normality assumptions.
+6. **Replenishment decision:** Compares forecast demand plus safety stock against available stock.
+
+The decision rule is:
+
+```python
+needed = forecast + safety_stock - available_stock
+```
+
+- If `needed > 0`: **Réapprovisionner** — recommends replenishing the calculated quantity, rounded up to the next whole unit.
+- Otherwise: **Stock suffisant**.
 
 ## Requirements
 
-- Windows, Odoo 17.0 Community (on-premise installer, which includes Python)
-- PostgreSQL running on port 5432 with the user `openpg` / `openpgpwd` (installer default)
-- Odoo apps **Sales** and **Inventory**
+- Windows
+- Odoo 17.0 Community Edition (on-premise installation)
+- PostgreSQL
+- Odoo Sales application
+- Odoo Inventory application
 
-## Setup
+## Installation and Setup
 
-1. Install Odoo 17 Community and make sure the PostgreSQL service is running.
-2. Create `C:\odoo-data` and `C:\odoo-custom-addons`.
-3. Copy the folder `sales_prediction/` into `C:\odoo-custom-addons\`.
-4. Copy `odoo.conf.example` to `C:\odoo-custom-addons\odoo.conf` and set your Odoo install folder in `addons_path`.
-5. Start Odoo (replace `<ODOO17>` with your folder name):
-   ```
-   "C:\Program Files\<ODOO17>\python\python.exe" "C:\Program Files\<ODOO17>\server\odoo-bin" -c "C:\odoo-custom-addons\odoo.conf" -d test -i base --without-demo=all
-   ```
-   After the first start, remove `-i base --without-demo=all`.
-6. Open http://localhost:8070 and log in with `admin` / `admin`.
-7. Install the apps **Sales** and **Inventory**, then activate the developer mode
-   (Settings → Activate the developer mode).
-8. Apps → **Update Apps List**, search for "Prévision" and install
-   **Prévision des Ventes & Réapprovisionnement**.
-   To reload after a code change, start Odoo once with `-u sales_prediction`.
+### 1. Install Odoo
+
+Install Odoo 17 Community Edition for Windows and make sure the PostgreSQL service is running.
+
+### 2. Create the directories
+
+Create the following directories:
+
+```text
+C:\odoo-data
+C:\odoo-custom-addons
+```
+
+### 3. Copy the custom module
+
+Copy the `sales_prediction/` folder into:
+
+```text
+C:\odoo-custom-addons\
+```
+
+### 4. Configure Odoo
+
+Copy `odoo.conf.example` to:
+
+```text
+C:\odoo-custom-addons\odoo.conf
+```
+
+Configure the paths and database connection parameters according to your local Odoo installation.
+
+### 5. Start Odoo
+
+Open a terminal and execute the following command, replacing `<ODOO17>` with your actual Odoo installation directory:
+
+```powershell
+& "C:\Program Files\<ODOO17>\python\python.exe" "C:\Program Files\<ODOO17>\server\odoo-bin" -c "C:\odoo-custom-addons\odoo.conf" -d test -i base --without-demo=all
+```
+
+After the initial database setup, subsequent starts do not require `-i base --without-demo=all`.
+
+To upgrade the custom module after modifying its code:
+
+```powershell
+& "C:\Program Files\<ODOO17>\python\python.exe" "C:\Program Files\<ODOO17>\server\odoo-bin" -c "C:\odoo-custom-addons\odoo.conf" -d test -u sales_prediction
+```
+
+### 6. Access Odoo
+
+Open:
+
+`http://localhost:8070`
+
+Log in using the administrator credentials configured during database creation.
+
+### 7. Install the required applications
+
+Install **Sales** and **Inventory** from the Odoo Apps menu.
+
+Activate Developer Mode through Settings.
+
+### 8. Install the forecasting module
+
+1. Open Apps.
+2. Click **Update Apps List**.
+3. Search for `Prévision`.
+4. Install **Prévision des Ventes & Réapprovisionnement**.
 
 ## Usage
 
-1. **Sales → Reporting → Prévision des ventes**.
-2. Click **Générer des données de test** (once): creates 1 customer, 3 storable products
-   with initial stock and 8 monthly confirmed orders.
-3. Click **Calculer les prévisions**: one result line per product, red = reorder, green = sufficient stock.
-4. Open a line to see the backtest detail (predicted vs actual per month).
-   Saved results are also under **Sales → Reporting → Résultats des prévisions**.
+1. Navigate to **Sales → Reporting → Prévision des ventes**.
+2. Click **Générer des données de test** once. This creates:
+   - One demonstration customer.
+   - Three storable products with initial stock.
+   - Eight monthly confirmed sales orders.
+3. Click **Calculer les prévisions**.
+4. The module generates one forecasting result per product.
+5. Open a result to inspect the backtesting details, including predicted and actual quantities for each validation period.
 
-## Validation (test data)
+Saved results are also accessible through:
 
-| Product | Method chosen | Forecast | Backtest error | Decision |
-|---|---|---|---|---|
-| Pompe hydraulique P100 | Linear regression | 19.7 | 7.7 % | Reorder (about 5 units) |
-| Vérin pneumatique V20 | Linear regression | 43.4 | 5.4 % | Sufficient stock |
-| Capteur de position C5 | Moving average | 59.3 | 7.9 % | Sufficient stock |
+**Sales → Reporting → Résultats des prévisions**.
 
-## Module structure
+## Validation Results
 
+The following results were obtained inside Odoo using the generated test dataset.
+
+| Product | Selected Method | Forecast | Backtest Error | Decision |
+|---|---|---:|---:|---|
+| Pompe hydraulique P100 | Linear Regression | 19.71 | 7.68% | Reorder (5 units) |
+| Vérin pneumatique V20 | Linear Regression | 43.39 | 7.41% | Sufficient Stock |
+| Capteur de position C5 | Moving Average | 59.33 | 7.93% | Sufficient Stock |
+
+All three products achieved a backtesting error below 10% on this test dataset.
+
+### Example: Pompe hydraulique P100
+
+- Forecast demand: 19.71 units
+- Safety stock: 4.79 units
+- Available stock: 20 units
+
+Required replenishment:
+
+```text
+19.71 + 4.79 - 20 = 4.50
 ```
+
+The recommended replenishment quantity is therefore **5 units**.
+
+## Module Structure
+
+```text
 sales_prediction/
+│
 ├── __manifest__.py
+├── __init__.py
+│
 ├── models/
-│   ├── algorithms.py     # forecasting methods, backtest, safety stock (pure Python)
-│   ├── prediction.py     # wizard: data extraction, method selection, decision, test data
-│   └── forecast.py       # stored results (sales.forecast)
-├── security/ir.model.access.csv
-└── views/sale_dashboard.xml   # wizard form, results list/form, menus
+│   ├── algorithms.py
+│   ├── prediction.py
+│   └── forecast.py
+│
+├── security/
+│   └── ir.model.access.csv
+│
+└── views/
+    └── sale_dashboard.xml
 ```
+
+| File | Responsibility |
+|---|---|
+| `__manifest__.py` | Module metadata, dependencies and data files |
+| `models/algorithms.py` | Forecasting methods, backtesting and safety stock calculations |
+| `models/prediction.py` | Data extraction, forecasting execution, method selection and replenishment decisions |
+| `models/forecast.py` | Persistent forecasting result model |
+| `security/ir.model.access.csv` | Model access permissions |
+| `views/sale_dashboard.xml` | Forecasting wizard, results views and reporting menus |
+
+## Limitations
+
+- The demonstration dataset contains only eight months of historical sales.
+- Seasonal demand patterns are not explicitly modelled.
+- Forecast accuracy depends on the quality and quantity of historical sales data.
+- Replenishment suggestions support the planner's decision; they do not automatically create purchase orders.
+
+## Project Objective
+
+The objective is to integrate a demand forecasting and replenishment decision-support system into an ERP environment.
+
+By combining historical sales analysis, forecasting algorithms, backtesting and inventory data, the module helps planners anticipate future demand and identify potential replenishment requirements.
