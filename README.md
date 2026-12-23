@@ -2,7 +2,7 @@
 
 Custom Odoo 17 module that forecasts next month's sales for each product and tells you whether to reorder. ERP lab mini-project, Industrial Engineering & Mechatronics.
 
-![BPMN diagram](bpmn/process1.png)
+![BPMN diagram](Bpmn/process1.png)
 
 The diagram shows two processes: order to delivery, and the sales forecasting done by the module. They exchange two messages: "Confirmed Sales Orders" and "Reorder Suggestion".
 
